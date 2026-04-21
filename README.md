@@ -1,1 +1,1 @@
-The site:https://beckerathan411-source.github.io/
+The site: https://beckernathan411-source.github.io/idiot-site/
