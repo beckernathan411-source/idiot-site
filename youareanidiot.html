@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You Are An Idiot - Parodie Safe</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      font-family: Arial, Helvetica, sans-serif;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #toolbar {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 999999;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+    }
+
+    #toolbar button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    #toolbar .primary { background: #ffffff; color: #000; }
+    #toolbar .danger { background: #ff4040; color: white; }
+    #toolbar .neutral { background: #d7d7d7; color: #111; }
+
+    #hint {
+      color: white;
+      font-size: 13px;
+      opacity: 0.9;
+      margin-left: 4px;
+    }
+
+    .miniwin {
+      position: absolute;
+      width: 360px;
+      height: 230px;
+      background: #c0c0c0;
+      border: 2px solid #fff;
+      border-right-color: #404040;
+      border-bottom-color: #404040;
+      box-shadow: 3px 3px 0 #000;
+      overflow: hidden;
+      image-rendering: pixelated;
+    }
+
+    .titlebar {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 0 6px;
+      box-sizing: border-box;
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+      background: linear-gradient(90deg, #000080, #1084d0);
+    }
+
+    .title-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .icon {
+      width: 14px;
+      height: 14px;
+      background: #ffff00;
+      border: 1px solid #000;
+      box-sizing: border-box;
+      flex: 0 0 auto;
+    }
+
+    .title-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .win-btns {
+      display: flex;
+      gap: 2px;
+    }
+
+    .win-btn {
+      width: 18px;
+      height: 16px;
+      background: #c0c0c0;
+      border: 1px solid #fff;
+      border-right-color: #404040;
+      border-bottom-color: #404040;
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .content {
+      position: absolute;
+      inset: 24px 0 0 0;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    .face-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .smiley {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: #ffeb00;
+      border: 3px solid #000;
+      position: relative;
+      box-sizing: border-box;
+      flex: 0 0 auto;
+    }
+
+    .eye {
+      position: absolute;
+      width: 8px;
+      height: 12px;
+      background: #000;
+      top: 18px;
+      border-radius: 2px;
+    }
+
+    .eye.left { left: 18px; }
+    .eye.right { right: 18px; }
+
+    .mouth {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 14px;
+      width: 34px;
+      height: 16px;
+      border-bottom: 4px solid #000;
+      border-radius: 0 0 22px 22px;
+    }
+
+    .maintext {
+      font-weight: 900;
+      font-size: 38px;
+      line-height: 0.95;
+      color: #ffffff;
+      text-shadow:
+        2px 2px 0 #000,
+        -2px -2px 0 #000,
+        2px -2px 0 #000,
+        -2px 2px 0 #000,
+        0 0 10px rgba(255,255,255,0.25);
+      letter-spacing: 1px;
+      animation: wobble 0.08s infinite alternate;
+    }
+
+    .maintext span { display: block; }
+
+    .laugh {
+      margin-top: 10px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #ff2a2a;
+      text-shadow: 1px 1px 0 #000;
+      animation: wobble 0.07s infinite alternate;
+    }
+
+    .statusbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 22px;
+      background: #c0c0c0;
+      border-top: 1px solid #808080;
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      box-sizing: border-box;
+      font-size: 11px;
+      color: #111;
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.16;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255,255,255,0.18) 0px,
+          rgba(255,255,255,0.18) 1px,
+          transparent 2px,
+          transparent 4px
+        );
+      z-index: 99990;
+    }
+
+    #startScreen {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at center, #202020, #000 70%);
+      z-index: 9999;
+    }
+
+    #startBox {
+      width: min(92vw, 560px);
+      background: #111;
+      color: white;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+
+    #startBox h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+    }
+
+    #startBox p {
+      margin: 0 0 18px;
+      line-height: 1.45;
+      color: #ddd;
+    }
+
+    #startLaunch {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 20px;
+      background: #fff;
+      color: #000;
+      font-weight: 900;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    @keyframes wobble {
+      from { transform: translate(-2px, -1px) rotate(-1deg) scale(1); }
+      to { transform: translate(2px, 1px) rotate(1deg) scale(1.02); }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="overlay"></div>
+
+  <div id="toolbar">
+    <button class="primary" id="startBtn">Démarrer</button>
+    <button class="neutral" id="addBtn">+ 5 fenêtres</button>
+    <button class="danger" id="stopBtn">Stop</button>
+    <button class="neutral" id="resetBtn">Reset</button>
+    <div id="hint">Parodie safe : aucune vraie popup</div>
+  </div>
+
+  <div id="startScreen">
+    <div id="startBox">
+      <h1>Safe parody</h1>
+      <p>
+        Cette page imite l’effet du célèbre site, mais reste sans danger :
+        aucun piège, aucune popup réelle, aucun blocage. Clique pour lancer la voix.
+      </p>
+      <button id="startLaunch">Lancer</button>
+    </div>
+  </div>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const startScreen = document.getElementById("startScreen");
+    const startLaunch = document.getElementById("startLaunch");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const addBtn = document.getElementById("addBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const wins = [];
+    let running = false;
+    let anim = null;
+    let speakTimer = null;
+    let bgTimer = null;
+    let pulseTimer = null;
+    let zCounter = 1;
+
+    const WIN_W = 360;
+    const WIN_H = 230;
+
+    function rand(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function hue() {
+      return Math.floor(Math.random() * 360);
+    }
+
+    function speakPhrase() {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance("You are an idiot. Ha ha ha ha ha.");
+      u.lang = "en-US";
+      u.rate = 1.04;
+      u.pitch = 1.18;
+      u.volume = 1;
+      speechSynthesis.speak(u);
+    }
+
+    function makeWindow(title = "you are an idiot") {
+      const el = document.createElement("div");
+      el.className = "miniwin";
+      el.style.zIndex = String(zCounter++);
+
+      el.innerHTML = `
+        <div class="titlebar">
+          <div class="title-left">
+            <div class="icon"></div>
+            <div class="title-text">${title}</div>
+          </div>
+          <div class="win-btns">
+            <div class="win-btn">_</div>
+            <div class="win-btn">□</div>
+            <div class="win-btn">×</div>
+          </div>
+        </div>
+
+        <div class="content">
+          <div class="face-row">
+            <div class="smiley">
+              <div class="eye left"></div>
+              <div class="eye right"></div>
+              <div class="mouth"></div>
+            </div>
+
+            <div class="maintext">
+              <span>YOU ARE</span>
+              <span>AN IDIOT</span>
+            </div>
+
+            <div class="smiley">
+              <div class="eye left"></div>
+              <div class="eye right"></div>
+              <div class="mouth"></div>
+            </div>
+          </div>
+
+          <div class="laugh">HA HA HA HA HA</div>
+        </div>
+
+        <div class="statusbar">Safe parody running...</div>
+      `;
+
+      stage.appendChild(el);
+
+      const obj = {
+        el,
+        x: rand(0, Math.max(1, window.innerWidth - WIN_W)),
+        y: rand(0, Math.max(1, window.innerHeight - WIN_H)),
+        vx: rand(2.2, 4.8) * (Math.random() < 0.5 ? -1 : 1),
+        vy: rand(2.2, 4.8) * (Math.random() < 0.5 ? -1 : 1),
+        hueOffset: rand(0, 360),
+      };
+
+      el.addEventListener("mousedown", () => {
+        el.style.zIndex = String(zCounter++);
+      });
+
+      wins.push(obj);
+    }
+
+    function addWindows(n) {
+      for (let i = 0; i < n; i++) makeWindow("you are an idiot");
+    }
+
+    function clearWindows() {
+      for (const w of wins) w.el.remove();
+      wins.length = 0;
+    }
+
+    function recolorWindow(w, t) {
+      const h = (t / 9 + w.hueOffset) % 360;
+      const titlebar = w.el.querySelector(".titlebar");
+      const laugh = w.el.querySelector(".laugh");
+      const maintext = w.el.querySelector(".maintext");
+      const status = w.el.querySelector(".statusbar");
+
+      titlebar.style.background = `linear-gradient(90deg, hsl(${h}, 100%, 25%), hsl(${(h + 50) % 360}, 100%, 48%))`;
+      laugh.style.color = `hsl(${(h + 140) % 360}, 100%, 55%)`;
+      maintext.style.color = `hsl(${(h + 200) % 360}, 100%, 88%)`;
+      status.textContent = "Safe parody running... " + Math.floor((t / 100) % 1000);
+    }
+
+    function animate(ts = 0) {
+      const maxX = Math.max(0, window.innerWidth - WIN_W);
+      const maxY = Math.max(0, window.innerHeight - WIN_H);
+
+      for (const w of wins) {
+        w.x += w.vx;
+        w.y += w.vy;
+
+        if (w.x <= 0 || w.x >= maxX) w.vx *= -1;
+        if (w.y <= 0 || w.y >= maxY) w.vy *= -1;
+
+        w.x = clamp(w.x, 0, maxX);
+        w.y = clamp(w.y, 0, maxY);
+
+        w.el.style.left = w.x + "px";
+        w.el.style.top = w.y + "px";
+
+        recolorWindow(w, ts);
+      }
+
+      anim = requestAnimationFrame(animate);
+    }
+
+    function startMode() {
+      if (running) return;
+      running = true;
+
+      if (wins.length === 0) addWindows(9);
+
+      speakPhrase();
+      speakTimer = setInterval(speakPhrase, 2800);
+
+      bgTimer = setInterval(() => {
+        const h1 = hue();
+        const h2 = (h1 + 160) % 360;
+        stage.style.background = `
+          radial-gradient(circle at 20% 20%, hsl(${h1}, 100%, 16%), #000 35%),
+          radial-gradient(circle at 80% 80%, hsl(${h2}, 100%, 16%), #000 38%),
+          #000
+        `;
+      }, 120);
+
+      pulseTimer = setInterval(() => {
+        document.body.style.filter = Math.random() > 0.5 ? "contrast(1.08) brightness(1.04)" : "none";
+      }, 90);
+
+      animate();
+    }
+
+    function stopMode() {
+      running = false;
+      if (anim) cancelAnimationFrame(anim);
+      if (speakTimer) clearInterval(speakTimer);
+      if (bgTimer) clearInterval(bgTimer);
+      if (pulseTimer) clearInterval(pulseTimer);
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+
+      anim = null;
+      speakTimer = null;
+      bgTimer = null;
+      pulseTimer = null;
+      document.body.style.filter = "none";
+      stage.style.background = "#000";
+    }
+
+    function resetAll() {
+      stopMode();
+      clearWindows();
+      addWindows(9);
+    }
+
+    startLaunch.addEventListener("click", () => {
+      startScreen.style.display = "none";
+      startMode();
+    });
+
+    startBtn.addEventListener("click", () => {
+      startScreen.style.display = "none";
+      startMode();
+    });
+
+    stopBtn.addEventListener("click", stopMode);
+    addBtn.addEventListener("click", () => addWindows(5));
+    resetBtn.addEventListener("click", resetAll);
+
+    window.addEventListener("resize", () => {
+      const maxX = Math.max(0, window.innerWidth - WIN_W);
+      const maxY = Math.max(0, window.innerHeight - WIN_H);
+
+      for (const w of wins) {
+        w.x = clamp(w.x, 0, maxX);
+        w.y = clamp(w.y, 0, maxY);
+      }
+    });
+  </script>
+</body>
+</html>
